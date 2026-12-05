@@ -1,0 +1,48 @@
+services:
+  kafka:
+    image: apache/kafka:4.3.1
+
+    # Publica el puerto únicamente en la interfaz local del Mac.
+    ports:
+      - "127.0.0.1:9092:9092"
+
+    environment:
+      # Un único nodo con funciones de broker y controlador.
+      # https://kafka.apache.org/43/configuration/broker-configs/
+      KAFKA_NODE_ID: "1"
+      KAFKA_PROCESS_ROLES: "broker,controller"
+
+      # Comunicación de clientes y del controlador.
+      KAFKA_LISTENERS: "PLAINTEXT://:9092,CONTROLLER://:9093"
+      KAFKA_ADVERTISED_LISTENERS: "PLAINTEXT://localhost:9092"
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: "PLAINTEXT:PLAINTEXT,CONTROLLER:PLAINTEXT"
+      KAFKA_CONTROLLER_LISTENER_NAMES: "CONTROLLER"
+      KAFKA_INTER_BROKER_LISTENER_NAME: "PLAINTEXT"
+      KAFKA_CONTROLLER_QUORUM_VOTERS: "1@localhost:9093"
+
+      # Configuración de los topics internos para un único nodo.
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: "1"
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: "1"
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: "1"
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: "0"
+
+      # Los topics se crean explícitamente mediante comandos.
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "false"
+
+      # Ubicación de los datos y retención.
+      KAFKA_LOG_DIRS: "/var/lib/kafka/data"
+      KAFKA_LOG_RETENTION_HOURS: "24"
+
+      # Heap inicial y máximo de la JVM de Kafka.
+      KAFKA_HEAP_OPTS: "-Xms256m -Xmx512m"
+
+    # Conserva los datos fuera de la capa del contenedor.
+    # El volumen no evita la eliminación por retención.
+    volumes:
+      - kafka_data:/var/lib/kafka/data
+
+    # Límite de memoria del contenedor.
+    mem_limit: 1g
+
+volumes:
+  kafka_data:
